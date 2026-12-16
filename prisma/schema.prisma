@@ -1,0 +1,184 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+enum Role {
+  SUPER_ADMIN
+  CONTENT_MANAGER
+  CREATIVE_DESIGNER
+  USER
+}
+model User {
+  id String @id @default(cuid())
+  email String @unique
+  name String
+  password String
+  role Role @default(USER)
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sessions Session[]
+  presets MaterialPreset[]
+  favorites Favorite[]
+  snapshots SceneSnapshot[]
+  inquiries Inquiry[]
+  notifications Notification[]
+  events AnalyticsEvent[]
+  audits AuditLog[]
+}
+model Session {
+  id String @id
+  userId String
+  user User @relation(fields:[userId], references:[id], onDelete:Cascade)
+  csrf String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([userId])
+  @@index([expiresAt])
+}
+model PasswordReset {
+  id String @id
+  email String
+  expiresAt DateTime
+  @@index([email])
+}
+model CreativeProject {
+  id String @id @default(cuid())
+  slug String @unique
+  title String
+  category String
+  description String
+  process String @default("")
+  technologies String[]
+  color String @default("#8B5CF6")
+  world String @default("chromatic-core")
+  featured Boolean @default(false)
+  status String @default("DRAFT")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  media ProjectMedia[]
+  @@index([status, category])
+}
+model ProjectMedia {
+  id String @id @default(cuid())
+  projectId String
+  project CreativeProject @relation(fields:[projectId],references:[id],onDelete:Cascade)
+  assetId String
+  asset MediaAsset @relation(fields:[assetId],references:[id],onDelete:Restrict)
+  @@unique([projectId,assetId])
+}
+model WorldConfiguration {
+  id String @id
+  title String
+  description String
+  config Json
+  status String @default("PUBLISHED")
+  updatedAt DateTime @updatedAt
+  favorites Favorite[]
+}
+model MaterialPreset {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  name String
+  config Json
+  isDefault Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId])
+}
+model Favorite {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  worldId String
+  world WorldConfiguration @relation(fields:[worldId],references:[id],onDelete:Cascade)
+  createdAt DateTime @default(now())
+  @@unique([userId, worldId])
+}
+model SceneSnapshot {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  config Json
+  image String
+  createdAt DateTime @default(now())
+  @@index([userId])
+}
+model Inquiry {
+  id String @id @default(cuid())
+  userId String?
+  user User? @relation(fields:[userId],references:[id],onDelete:SetNull)
+  name String
+  email String
+  projectType String
+  budget String
+  timeline String
+  description String
+  status String @default("NEW")
+  createdAt DateTime @default(now())
+  responses InquiryResponse[]
+  @@index([userId])
+  @@index([status])
+}
+model InquiryResponse {
+  id String @id @default(cuid())
+  inquiryId String
+  inquiry Inquiry @relation(fields:[inquiryId],references:[id],onDelete:Cascade)
+  authorId String
+  body String
+  createdAt DateTime @default(now())
+}
+model MediaAsset {
+  id String @id @default(cuid())
+  filename String @unique
+  name String
+  mime String
+  size Int
+  createdAt DateTime @default(now())
+  projects ProjectMedia[]
+}
+model ContentSection {
+  id String @id
+  title String
+  body String
+  status String @default("DRAFT")
+  updatedAt DateTime @updatedAt
+}
+model AnalyticsEvent {
+  id String @id @default(cuid())
+  type String
+  target String?
+  userId String?
+  user User? @relation(fields:[userId],references:[id],onDelete:SetNull)
+  createdAt DateTime @default(now())
+  @@index([type, createdAt])
+  @@index([userId])
+}
+model Notification {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  message String
+  read Boolean @default(false)
+  createdAt DateTime @default(now())
+  @@index([userId])
+}
+model Report {
+  id String @id @default(cuid())
+  authorId String
+  format String
+  createdAt DateTime @default(now())
+}
+model AuditLog {
+  id String @id @default(cuid())
+  userId String?
+  user User? @relation(fields:[userId],references:[id],onDelete:SetNull)
+  action String
+  target String?
+  createdAt DateTime @default(now())
+  @@index([createdAt])
+}
